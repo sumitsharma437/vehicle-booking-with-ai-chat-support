@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@custom-variant home-dark (&:where(.home-dark *));
+
+@theme {
+  --color-home-base: #000000;
+  --color-home-header: #000000;
+  --color-home-section: #0a0a0a;
+  --color-home-panel: #161616;
+  --color-home-control: #242424;
+  --color-home-hover: #333333;
+  --color-home-line: #393939;
+  --color-home-outline: #777777;
+  --color-home-text: #f5f5f5;
+  --color-home-muted: #c2c2c2;
+  --color-home-accent: #ffffff;
+  --color-home-accent-hover: #e8e8e8;
+  --color-home-accent-active: #d4d4d4;
+  --color-home-on-accent: #111111;
+}
+
+.home-dark {
+  color-scheme: dark;
+}
+
+.chennai-backdrop {
+  isolation: isolate;
+}
+
+.chennai-backdrop::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(rgb(0 0 0 / 78%), rgb(0 0 0 / 70%) 55%, rgb(0 0 0 / 78%)),
+    url("/movexa-chennai-skyline.webp") center / cover no-repeat;
+  filter: blur(8px);
+  transform: scale(1.07);
+}
