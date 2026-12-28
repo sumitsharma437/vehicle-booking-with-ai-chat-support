@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Build, test and smoke check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    services:
+      mongo:
+        image: mongo:8.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping: 1}).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            rydex/package-lock.json
+            socketServer/package-lock.json
+      - name: Install locked dependencies
+        run: |
+          npm --prefix rydex ci
+          npm --prefix socketServer ci
+      - name: Validate source and run route tests
+        run: |
+          npm --prefix rydex run typecheck
+          npm --prefix rydex run lint:ci
+          npm --prefix rydex test
+          npm --prefix socketServer run check
+      - name: Build Next.js
+        working-directory: rydex
+        env:
+          RAZORPAY_KEY_ID: example-build-key-id
+          RAZORPAY_KEY_SECRET: example-build-secret
+        run: npm run build
+      - name: Exercise web, socket and database readiness
+        env:
+          MOVEXA_SMOKE_MONGODB_URL: mongodb://127.0.0.1:27017/movexa_ci
+        run: node scripts/smoke.mjs
+
+  secret-scan:
+    name: Scan Git history for secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Gitleaks
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            --volume "$GITHUB_WORKSPACE:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.28.0 \
+            git --redact --no-banner /repo

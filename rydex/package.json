@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "lint:ci": "eslint src/app/api/booking/create/route.ts src/app/api/chat src/lib/bookingDecision.ts src/lib/rideChatAccess.ts src/components/RideChat.tsx tests",
+    "typecheck": "tsc --noEmit --incremental false",
+    "test": "node --test tests/routes.test.mjs"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.11.2",
