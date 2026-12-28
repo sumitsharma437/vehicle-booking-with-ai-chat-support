@@ -26,8 +26,12 @@ async function readiness(url, child) {
   const deadline = Date.now() + 35_000;
   while (Date.now() < deadline) {
     if (child.exitCode !== null) throw new Error(`Service exited before readiness: ${url}`);
-    const result = await fetch(url, { signal: AbortSignal.timeout(1_500) }).catch(() => null);
-    if (result?.ok) return result;
+    const body = await fetch(url, { signal: AbortSignal.timeout(4_000) }).then(async response => {
+      if (response.ok) return response.text();
+      await response.body?.cancel();
+      return null;
+    }).catch(() => null);
+    if (body !== null) return body;
     await delay(350);
   }
   throw new Error(`Readiness endpoint timed out: ${url}`);
@@ -44,8 +48,8 @@ try {
   });
 
   const [health, home] = await Promise.all([readiness(`${socketUrl}/health`, socket), readiness(webUrl, web)]);
-  assert.deepEqual(await health.json(), { status: 'ok', database: 'connected' });
-  assert.match(await home.text(), /The right ride\./);
+  assert.deepEqual(JSON.parse(health), { status: 'ok', database: 'connected' });
+  assert.match(home, /The right ride\./);
   for (const endpoint of ['booking/create', 'chat/get-all', 'chat/ai-suggestions']) {
     const response = await fetch(`${webUrl}/api/${endpoint}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
